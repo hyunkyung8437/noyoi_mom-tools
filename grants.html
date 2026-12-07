@@ -110,12 +110,16 @@
   @media (prefers-color-scheme: dark) { .u-no { color: #E57373; } }
   footer { text-align: center; font-size: 12px; color: var(--text-sub); margin-top: 16px; }
 </style>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <span class="badge">2027 정부 예산안 확정 반영 · 수단별 분리</span>
+  <span class="badge">2027 예산 확정 반영 · 1~6월 출생아 소급 정산 포함</span>
   <h1>우리 집 출산·육아 지원금 캐시플로우</h1>
-  <p class="subtitle">현금·지역사랑상품권(지역화폐)·바우처까지 지급 수단별로 나눠서 1년차 수령액을 계산해요.</p>
+  <p class="subtitle">아이맞이지원금은 100% 현금, 아동기본수당은 현금·지역사랑상품권 50:50, 상반기 출생아는 7월 정산까지 계산해요.</p>
 
   <div class="grid">
     <section class="card">
@@ -131,7 +135,7 @@
       <div class="field">
         <span class="field-label">거주 지역 (2027 개편 기준)</span>
         <div class="seg" id="regionSeg">
-          <button data-v="normal" class="active">일반지역</button>
+          <button data-v="normal" class="active">기본지역</button>
           <button data-v="prefer">우대지역 (+500만)</button>
         </div>
       </div>
@@ -199,27 +203,28 @@
         <div class="usage-grid">
           <div class="usage-box">
             <strong>💵 현금 (통장 입금)</strong>
-            <span class="u-ok">가능</span> 저축·카드값·온라인·조리원 등 제한 없이 전액 자유 사용
+            <span class="u-ok">100% 자유 사용</span> 아이맞이지원금, 아동기본수당의 절반, 0~1세 가정보육 가산금. 저축·카드값·온라인·조리원 모두 가능
           </div>
           <div class="usage-box">
-            <strong>🏘️ 지역사랑상품권 (지역화폐)</strong>
-            <span class="u-ok">가능</span> 거주 지자체 내 소아과·약국·가맹 조리원·동네 매장<br>
+            <strong>🏘️ 지역사랑상품권</strong>
+            <span class="u-ok">가능</span> 거주 지자체 가맹점(소아과·약국·동네마트·가맹 조리원)<br>
             <span class="u-no">불가</span> 온라인 쇼핑몰·대형마트·백화점·타 지역
           </div>
           <div class="usage-box">
-            <strong>💳 카드 바우처 (첫만남)</strong>
-            <span class="u-ok">가능</span> 온라인(쿠팡 등)·대형마트·백화점·병원·조리원<br>
-            <span class="u-no">불가</span> 상품권·세금·면세점·유흥업종 (2년 내 미사용 소멸)
+            <strong>💳 카드 바우처 (첫만남이용권)</strong>
+            <span class="u-ok">가능</span> 병원·산후조리원·육아용품점·일부 온라인<br>
+            <span class="u-no">불가</span> 상품권·세금·면세점·유흥업종 (출생 후 2년 내 사용)
           </div>
         </div>
         <div class="note">
-          * <strong>2027 아이맞이지원금</strong>은 원칙적으로 <strong>현금 50% + 지역사랑상품권(지역화폐) 50%</strong>로 지급돼요.<br>
-          * 2027년 1~6월생은 상반기에 국민행복카드 바우처(첫만남이용권)를 먼저 받고, 7월 이후 차액을 현금+지역화폐로 소급 정산받아요.
+          * <strong>아이맞이지원금</strong>은 <strong>100% 현금</strong>으로 1년간 분기별 4회 지급돼요.<br>
+          * <strong>아동기본수당</strong>은 <strong>현금 50% + 지역사랑상품권 50%</strong>(기본 월 10만+10만, 우대 15만+15만)이고, 0~1세 가정보육 시 <strong>월 30만 원은 현금으로 추가</strong>돼요.<br>
+          * 2027년 1~6월생은 출생 월부터 첫만남이용권(바우처)·부모급여·아동수당을 먼저 받고, 7월 이후 차액을 정산받아요.
         </div>
       </section>
     </div>
   </div>
-  <footer>노요이의 홈 아카이브 · 2026.12.03 보건복지부 발표 기준 시뮬레이터</footer>
+  <footer>노요이의 홈 아카이브 · 보건복지부 2026.12.3. 「2027년 양육지원급여 개편방안」 기준 참고용 시뮬레이터</footer>
 </div>
 
 <script>
@@ -248,6 +253,8 @@
     summaryBody: document.getElementById('summaryBody')
   };
 
+  const won = v => Math.round(v).toLocaleString('ko-KR') + '만 원';
+
   function bindSeg(el, key) {
     el.addEventListener('click', e => {
       const b = e.target.closest('button');
@@ -259,99 +266,100 @@
   }
 
   function render() {
-    [ [els.birthSeg, 'birth'], [els.regionSeg, 'region'], [els.orderSeg, 'order'] ]
+    [[els.birthSeg, 'birth'], [els.regionSeg, 'region'], [els.orderSeg, 'order']]
       .forEach(([el, k]) => el.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.v === state[k])));
     els.careEntry.value = String(state.careEntry);
 
     const ord = Number(state.order);
     const isPref = state.region === 'prefer';
-    const entry = state.careEntry; // 1~12: 입소 월, 13: 1년 내내 가정보육
+    const entry = state.careEntry;                       // 1~12: 입소 월, 13: 가정보육
     const homeMonths = Math.max(0, Math.min(12, entry - 1));
-    const centerMonths = 12 - homeMonths;
+    const careDesc = entry === 13 ? '12개월 모두 가정보육' : (entry === 1 ? '12개월 모두 어린이집' : `가정보육 ${homeMonths}개월 + 어린이집 ${12 - homeMonths}개월`);
 
+    const basic = isPref ? 30 : 20;                      // 아동기본수당 월액
+    const basicCash = basic / 2;
+    const basicLocal = basic / 2;
     const aimajiBase = ord === 1 ? 1000 : (ord === 2 ? 1200 : 1500);
-    const aimajiTotal = aimajiBase + (isPref ? 500 : 0);
-    const firstMeet = ord === 1 ? 200 : 300;
+    const aimaji = aimajiBase + (isPref ? 500 : 0);
+    const firstMeet = ord === 1 ? 200 : 300;             // 2027년 상반기 출생아 첫만남이용권(첫째 200만 기준)
+    const parentPay = m => (m < entry ? 100 : 50);       // 2026년 부모급여 0세 월액(가정 100 / 어린이집 50)
 
-    const base2027 = isPref ? 30 : 20;
-    const mPay2027 = m => base2027 + (m < entry ? 30 : 0);
-    const mPay2026 = m => (m < entry ? 100 : 50) + 10;
-
-    let cashSum = 0, localSum = 0, voucherSum = 0;
-    let monthlyArr = [];
+    let cash = 0, local = 0, voucher = 0;
+    let monthly = [];
     let rows = [];
-    const careDesc = entry === 13 ? '12개월 모두 가정보육' : (entry === 1 ? '12개월 모두 어린이집' : `가정보육 ${homeMonths}개월 + 어린이집 ${centerMonths}개월`);
 
     if (state.birth === '2026') {
-      voucherSum = firstMeet;
+      // 2026년생: 첫만남이용권(바우처) + 부모급여(현금) + 아동수당(현금 10만)
+      voucher = firstMeet;
       let parentSum = 0;
       for (let m = 1; m <= 12; m++) {
-        const mp = mPay2026(m);
-        parentSum += (mp - 10);
-        monthlyArr.push({ m, val: mp + (m === 1 ? firstMeet : 0), lump: m === 1 });
+        const p = parentPay(m);
+        parentSum += p;
+        monthly.push({ m, val: p + 10 + (m === 1 ? firstMeet : 0), lump: m === 1 });
       }
-      cashSum = parentSum + 120;
+      cash = parentSum + 120;
       rows = [
-        { name: '첫만남이용권', pill: ['voucher', '카드 바우처'], desc: '국민행복카드 포인트 일시 지급', val: firstMeet },
-        { name: '부모급여 (0세)', pill: ['cash', '100% 현금'], desc: careDesc, val: parentSum },
-        { name: '아동수당', pill: ['cash', '100% 현금'], desc: '월 10만 원 × 12개월', val: 120 }
+        { name: '첫만남이용권', pills: [['voucher', '카드 바우처']], desc: '출생 직후 국민행복카드 포인트 일시 지급', val: firstMeet },
+        { name: '부모급여 (0세)', pills: [['cash', '100% 현금']], desc: careDesc, val: parentSum },
+        { name: '아동수당', pills: [['cash', '100% 현금']], desc: '월 10만 원 × 12개월', val: 120 }
       ];
-      els.policyNote.innerHTML = '<strong>2026년생 기준:</strong> 첫만남이용권만 바우처, 부모급여(입소 월부터 월 50만)·아동수당은 100% 현금이에요.';
+      els.policyNote.innerHTML = '<strong>2026년생 기준:</strong> 첫만남이용권만 카드 바우처, 부모급여·아동수당은 100% 현금이에요.';
     } else if (state.birth === '2027h2') {
-      const aCash = aimajiTotal * 0.5;
-      const aLocal = aimajiTotal * 0.5;
-      localSum = aLocal;
-      let mSum = 0;
-      const qPay = aimajiTotal / 4;
+      // 2027년 7월 이후 출생: 아이맞이지원금(현금) + 아동기본수당(현금·상품권 50:50) + 가정보육 가산(현금)
+      cash = aimaji + basicCash * 12 + 30 * homeMonths;
+      local = basicLocal * 12;
+      const q = aimaji / 4;
       for (let m = 1; m <= 12; m++) {
-        const mp = mPay2027(m);
-        mSum += mp;
         const isQ = (m === 1 || m === 4 || m === 7 || m === 10);
-        monthlyArr.push({ m, val: mp + (isQ ? qPay : 0), lump: isQ });
+        monthly.push({ m, val: basic + (m < entry ? 30 : 0) + (isQ ? q : 0), lump: isQ });
       }
-      cashSum = aCash + mSum;
       rows = [
-        { name: '아이맞이지원금', pill: ['cash', `현금 ${aCash}만`], pill2: ['local', `지역화폐 ${aLocal}만`], desc: '분기별 4회 분할 (현금 50% + 지역상품권 50%)', val: aimajiTotal },
-        { name: '아동기본수당', pill: ['cash', '100% 현금'], desc: `${isPref ? '우대 30' : '일반 20'}만 기본 · ${careDesc}`, val: mSum }
+        { name: '아이맞이지원금', pills: [['cash', '현금 100%']], desc: `${isPref ? '우대지역 ' : '기본지역 '}${ord === 1 ? '첫째' : (ord === 2 ? '둘째' : '셋째 이상')} · 분기 4회 지급`, val: aimaji },
+        { name: '아동기본수당', pills: [['cash', `현금 ${basicCash}만`], ['local', `상품권 ${basicLocal}만`]], desc: `월 ${basic}만 원 × 12개월`, val: basic * 12 },
+        { name: '가정보육 가산금', pills: [['cash', '현금 30만']], desc: `어린이집 미이용 ${homeMonths}개월 × 30만 원`, val: 30 * homeMonths }
       ];
-      els.policyNote.innerHTML = '<strong>2027년 7월 이후 출생:</strong> 어린이집 입소 달부터 가정보육 추가금(월 30만)이 빠져 차트에 반영돼요.';
+      els.policyNote.innerHTML = `<strong>2027년 7월 이후 출생:</strong> 아이맞이지원금은 전액 현금, 아동기본수당은 절반이 지역사랑상품권이에요. 어린이집 입소 달부터 가정보육 가산(월 30만)이 빠져요.`;
     } else {
-      voucherSum = firstMeet;
-      const diffLump = aimajiTotal - firstMeet;
-      const diffCash = Math.round(diffLump * 0.5);
-      const diffLocal = diffLump - diffCash;
-      localSum = diffLocal;
-      let mSum = 0;
+      // 2027년 1~6월 출생: 기존 급여 선지급 → 7월 차액 정산
+      voucher = firstMeet;
+      let parentSum = 0;
+      for (let m = 1; m <= 6; m++) parentSum += parentPay(m);
+      const residual = Math.max(0, aimaji - firstMeet - parentSum);   // 아이맞이지원금 잔액
+      const settleBasic = (basic - 10) * 6;                           // 1~6월 아동기본수당 소급 차액(아동수당 차감분)
+      const settleHome = 30 * Math.min(6, homeMonths);                // 1~6월 가정보육 가산 소급(지침 확인 필요)
+      cash = parentSum + residual + basicCash * 12 + 30 * homeMonths;
+      local = basicLocal * 12;
       for (let m = 1; m <= 12; m++) {
-        const mp = mPay2027(m);
-        mSum += mp;
-        let extra = 0;
-        if (m === 1) extra = firstMeet;
-        if (m === 7) extra = Math.round(diffLump / 2);
-        if (m === 10) extra = diffLump - Math.round(diffLump / 2);
-        monthlyArr.push({ m, val: mp + extra, lump: extra > 0 });
+        if (m <= 6) {
+          monthly.push({ m, val: parentPay(m) + 10 + (m === 1 ? firstMeet : 0), lump: m === 1 });
+        } else {
+          const settle = (m === 7 || m === 10) ? residual / 2 : 0;
+          const retro = (m === 7) ? settleBasic + settleHome : 0;
+          monthly.push({ m, val: basic + (m < entry ? 30 : 0) + settle + retro, lump: settle + retro > 0 });
+        }
       }
-      cashSum = diffCash + mSum;
       rows = [
-        { name: '첫만남이용권 (상반기)', pill: ['voucher', '카드 바우처'], desc: '출생 직후 국민행복카드 바우처 우선 수령', val: firstMeet },
-        { name: '아이맞이 소급 차액', pill: ['cash', `현금 ${diffCash}만`], pill2: ['local', `지역화폐 ${diffLocal}만`], desc: `7월 이후 차액 ${diffLump}만 원(5:5) 정산`, val: diffLump },
-        { name: '아동기본수당 (정산 포함)', pill: ['cash', '100% 현금'], desc: `${isPref ? '우대 30' : '일반 20'}만 기본 · ${careDesc}`, val: mSum }
+        { name: '첫만남이용권 (상반기)', pills: [['voucher', '카드 바우처']], desc: '출생 직후 국민행복카드로 우선 지급', val: firstMeet },
+        { name: '부모급여 (1~6월)', pills: [['cash', '100% 현금']], desc: `0세 월 100만(가정) / 50만(어린이집) × 6개월`, val: parentSum },
+        { name: '아이맞이지원금 잔액', pills: [['cash', '현금 100%']], desc: `총 ${aimaji}만 원에서 상반기 수령액을 뺀 차액(7·10월 정산)`, val: residual },
+        { name: '아동기본수당 (12개월분)', pills: [['cash', `현금 ${basicCash}만`], ['local', `상품권 ${basicLocal}만`]], desc: `월 ${basic}만 원 × 12개월 (1~6월 아동수당 차액 포함)`, val: basic * 12 },
+        { name: '가정보육 가산금', pills: [['cash', '현금 30만']], desc: `어린이집 미이용 ${homeMonths}개월 × 30만 원 (상반기분 정산 방식은 지침 확인)`, val: 30 * homeMonths }
       ];
-      els.policyNote.innerHTML = '<strong>2027년 1~6월 출생(소급):</strong> 상반기 바우처(첫만남)를 뺀 나머지 차액은 현금·지역화폐 5:5로 정산되고, 입소 달부터 가정보육 가산이 조정돼요.';
+      els.policyNote.innerHTML = `<strong>2027년 1~6월 출생(소급):</strong> 상반기엔 기존 급여를 먼저 받고, 7월 이후 아이맞이지원금·아동기본수당에서 기지급액을 뺀 차액을 정산해요. 총액은 7월생과 같아요.`;
     }
 
-    const total1Y = cashSum + localSum + voucherSum;
-    els.rTotal.textContent = `${total1Y.toLocaleString('ko-KR')}만 원`;
-    els.rCash.textContent = `${cashSum.toLocaleString('ko-KR')}만 원`;
-    els.rLocal.textContent = `${localSum.toLocaleString('ko-KR')}만 원`;
-    els.rVoucher.textContent = `${voucherSum.toLocaleString('ko-KR')}만 원`;
+    const total = cash + local + voucher;
+    els.rTotal.textContent = won(total);
+    els.rCash.textContent = won(cash);
+    els.rLocal.textContent = won(local);
+    els.rVoucher.textContent = won(voucher);
 
-    els.sbCash.style.width = total1Y ? (cashSum / total1Y * 100) + '%' : '0%';
-    els.sbLocal.style.width = total1Y ? (localSum / total1Y * 100) + '%' : '0%';
-    els.sbVoucher.style.width = total1Y ? (voucherSum / total1Y * 100) + '%' : '0%';
+    els.sbCash.style.width = total ? (cash / total * 100) + '%' : '0%';
+    els.sbLocal.style.width = total ? (local / total * 100) + '%' : '0%';
+    els.sbVoucher.style.width = total ? (voucher / total * 100) + '%' : '0%';
 
-    const maxV = Math.max(...monthlyArr.map(x => x.val), 100);
-    els.chartBars.innerHTML = monthlyArr.map(x => {
+    const maxV = Math.max(...monthly.map(x => x.val), 100);
+    els.chartBars.innerHTML = monthly.map(x => {
       const pct = Math.max(8, Math.round((x.val / maxV) * 100));
       return `
         <div class="bar-col">
@@ -366,11 +374,10 @@
       <tr>
         <td>
           <strong>${r.name}</strong><br>
-          <span class="pill ${r.pill[0]}">${r.pill[1]}</span>
-          ${r.pill2 ? `<span class="pill ${r.pill2[0]}">${r.pill2[1]}</span>` : ''}
+          ${r.pills.map(p => `<span class="pill ${p[0]}">${p[1]}</span>`).join(' ')}
         </td>
         <td style="color:var(--text-sub)">${r.desc}</td>
-        <td class="mono">${r.val.toLocaleString('ko-KR')}만 원</td>
+        <td class="mono">${won(r.val)}</td>
       </tr>
     `).join('');
   }
