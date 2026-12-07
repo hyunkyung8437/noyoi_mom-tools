@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>출산·육아 지원금 캐시플로우</title>
+<style>
+  :root {
+    --bg: #F6F5F0; --surface: #FFFFFF; --surface-sub: #EFECE4; --border: #E2DDD2;
+    --text: #1F2421; --text-sub: #5E6660;
+    --accent: #2D6A4F; --accent-soft: #E6F2EC;
+    --warm: #B07D4F; --warm-soft: #F7EFE6;
+    --voucher: #4A6B82; --voucher-soft: #EAF1F6;
+    --bar-bg: #E5E1D8;
+    --shadow: 0 4px 20px rgba(31, 36, 33, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151816; --surface: #1E2320; --surface-sub: #262C28; --border: #323A35;
+      --text: #F2F3EE; --text-sub: #A2ACA5;
+      --accent: #52B788; --accent-soft: rgba(82, 183, 136, 0.14);
+      --warm: #DDA15E; --warm-soft: rgba(221, 161, 94, 0.14);
+      --voucher: #7FA8C4; --voucher-soft: rgba(127, 168, 196, 0.15);
+      --bar-bg: #2C332F;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; line-height: 1.5;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px calc(36px + env(safe-area-inset-bottom)); }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); margin-bottom: 6px;
+  }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { margin: 4px 0 18px; font-size: 14px; color: var(--text-sub); }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 840px) { .grid { grid-template-columns: 360px 1fr; align-items: start; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 13px; font-weight: 700; color: var(--text-sub);
+    margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: var(--surface-sub); padding: 4px; border-radius: 12px; }
+  .seg.three { grid-template-columns: repeat(3, 1fr); }
+  .seg button {
+    border: 0; background: transparent; color: var(--text-sub); font-family: inherit;
+    font-size: 12.5px; font-weight: 700; padding: 9px 6px; border-radius: 9px; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--accent); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  .sel-full {
+    width: 100%; border: 1.5px solid var(--border); background: var(--surface-sub); color: var(--text);
+    font-family: inherit; font-size: 13.5px; font-weight: 700; padding: 10px 12px; border-radius: 12px; outline: none;
+  }
+  .sel-full:focus { border-color: var(--accent); background: var(--surface); }
+
+  .receipt {
+    background: linear-gradient(155deg, var(--accent) 0%, #1F4E3A 100%);
+    color: #FFF; border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .r-label { font-size: 13px; opacity: 0.88; font-weight: 600; }
+  .r-total { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 34px; font-weight: 800; margin: 4px 0 12px; }
+
+  .split-bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.2); overflow: hidden; display: flex; margin-bottom: 12px; }
+  .sb-cash { background: #95D5B2; }
+  .sb-local { background: #FFD166; }
+  .sb-voucher { background: #A8DADC; }
+
+  .r-sub3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2); }
+  .r-sub-l { font-size: 11.5px; opacity: 0.86; display: flex; align-items: center; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .r-sub-v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; font-weight: 800; margin-top: 3px; }
+
+  .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 12px; overflow-x: auto; }
+  .bar-col { flex: 1; min-width: 24px; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+  .bar-amt { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; font-weight: 700; color: var(--text-sub); }
+  .bar-track { width: 100%; max-width: 28px; height: 96px; background: var(--bar-bg); border-radius: 7px; display: flex; align-items: flex-end; overflow: hidden; }
+  .bar-fill { width: 100%; background: var(--accent); border-radius: 7px 7px 0 0; }
+  .bar-fill.lump { background: var(--warm); }
+  .bar-m { font-size: 11px; color: var(--text-sub); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; color: var(--text-sub); }
+  td.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; white-space: nowrap; }
+
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; margin-top: 3px; }
+  .pill.cash { background: var(--accent-soft); color: var(--accent); }
+  .pill.local { background: var(--warm-soft); color: var(--warm); }
+  .pill.voucher { background: var(--voucher-soft); color: var(--voucher); }
+
+  .note { font-size: 12.5px; color: var(--text-sub); background: var(--surface-sub); padding: 11px 12px; border-radius: 12px; margin-top: 12px; line-height: 1.5; }
+  .usage-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+  @media (min-width: 640px) { .usage-grid { grid-template-columns: repeat(3, 1fr); } }
+  .usage-box { background: var(--surface-sub); border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.48; }
+  .usage-box strong { display: block; font-size: 12.5px; margin-bottom: 4px; }
+  .u-ok { color: var(--accent); font-weight: 700; }
+  .u-no { color: #C0392B; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { .u-no { color: #E57373; } }
+  footer { text-align: center; font-size: 12px; color: var(--text-sub); margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">2027 정부 예산안 확정 반영 · 수단별 분리</span>
+  <h1>우리 집 출산·육아 지원금 캐시플로우</h1>
+  <p class="subtitle">현금·지역사랑상품권(지역화폐)·바우처까지 지급 수단별로 나눠서 1년차 수령액을 계산해요.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2 class="section-title">가구 조건 선택</h2>
+      <div class="field">
+        <span class="field-label">출생 예정 시기</span>
+        <div class="seg three" id="birthSeg">
+          <button data-v="2027h1" class="active">27년 1~6월</button>
+          <button data-v="2027h2">27년 7월~</button>
+          <button data-v="2026">26년생</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">거주 지역 (2027 개편 기준)</span>
+        <div class="seg" id="regionSeg">
+          <button data-v="normal" class="active">일반지역</button>
+          <button data-v="prefer">우대지역 (+500만)</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">자녀 순위</span>
+        <div class="seg three" id="orderSeg">
+          <button data-v="1" class="active">첫째</button>
+          <button data-v="2">둘째</button>
+          <button data-v="3">셋째 이상</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">어린이집 입소 시기 (가정보육 → 전환)</span>
+        <select id="careEntry" class="sel-full">
+          <option value="13">1년 내내 가정보육 (입소 안 함)</option>
+          <option value="1">1개월차부터 바로 어린이집</option>
+          <option value="2">2개월차부터 어린이집</option>
+          <option value="3">3개월차부터 어린이집</option>
+          <option value="4">4개월차부터 어린이집</option>
+          <option value="5">5개월차부터 어린이집</option>
+          <option value="6">6개월차부터 어린이집</option>
+          <option value="7">7개월차부터 어린이집</option>
+          <option value="8">8개월차부터 어린이집</option>
+          <option value="9">9개월차부터 어린이집</option>
+          <option value="10">10개월차부터 어린이집</option>
+          <option value="11">11개월차부터 어린이집</option>
+          <option value="12">12개월차부터 어린이집</option>
+        </select>
+      </div>
+      <div class="note" id="policyNote"></div>
+    </section>
+
+    <div>
+      <div class="receipt">
+        <div class="r-label">출생 후 1년(12개월) 예상 총 수령액</div>
+        <div class="r-total" id="rTotal">0만 원</div>
+        <div class="split-bar">
+          <div class="sb-cash" id="sbCash" style="width:0%"></div>
+          <div class="sb-local" id="sbLocal" style="width:0%"></div>
+          <div class="sb-voucher" id="sbVoucher" style="width:0%"></div>
+        </div>
+        <div class="r-sub3">
+          <div>
+            <div class="r-sub-l"><span class="dot" style="background:#95D5B2"></span>현금 (통장)</div>
+            <div class="r-sub-v" id="rCash">-</div>
+          </div>
+          <div>
+            <div class="r-sub-l"><span class="dot" style="background:#FFD166"></span>지역화폐</div>
+            <div class="r-sub-v" id="rLocal">-</div>
+          </div>
+          <div>
+            <div class="r-sub-l"><span class="dot" style="background:#A8DADC"></span>카드 바우처</div>
+            <div class="r-sub-v" id="rVoucher">-</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="card">
+        <h2 class="section-title">출생 후 1~12개월 현금 흐름 (만 원)</h2>
+        <div class="chart-bars" id="chartBars"></div>
+        <table>
+          <thead><tr><th>항목 · 지급수단</th><th>세부 내역</th><th>1년차 합계</th></tr></thead>
+          <tbody id="summaryBody"></tbody>
+        </table>
+        <div class="usage-grid">
+          <div class="usage-box">
+            <strong>💵 현금 (통장 입금)</strong>
+            <span class="u-ok">가능</span> 저축·카드값·온라인·조리원 등 제한 없이 전액 자유 사용
+          </div>
+          <div class="usage-box">
+            <strong>🏘️ 지역사랑상품권 (지역화폐)</strong>
+            <span class="u-ok">가능</span> 거주 지자체 내 소아과·약국·가맹 조리원·동네 매장<br>
+            <span class="u-no">불가</span> 온라인 쇼핑몰·대형마트·백화점·타 지역
+          </div>
+          <div class="usage-box">
+            <strong>💳 카드 바우처 (첫만남)</strong>
+            <span class="u-ok">가능</span> 온라인(쿠팡 등)·대형마트·백화점·병원·조리원<br>
+            <span class="u-no">불가</span> 상품권·세금·면세점·유흥업종 (2년 내 미사용 소멸)
+          </div>
+        </div>
+        <div class="note">
+          * <strong>2027 아이맞이지원금</strong>은 원칙적으로 <strong>현금 50% + 지역사랑상품권(지역화폐) 50%</strong>로 지급돼요.<br>
+          * 2027년 1~6월생은 상반기에 국민행복카드 바우처(첫만남이용권)를 먼저 받고, 7월 이후 차액을 현금+지역화폐로 소급 정산받아요.
+        </div>
+      </section>
+    </div>
+  </div>
+  <footer>노요이의 홈 아카이브 · 2026.12.03 보건복지부 발표 기준 시뮬레이터</footer>
+</div>
+
+<script>
+(function() {
+  let state = {
+    birth: localStorage.getItem('cg_birth') || '2027h1',
+    region: localStorage.getItem('cg_region') || 'normal',
+    order: localStorage.getItem('cg_order') || '1',
+    careEntry: Number(localStorage.getItem('cg_careEntry')) || 13
+  };
+
+  const els = {
+    birthSeg: document.getElementById('birthSeg'),
+    regionSeg: document.getElementById('regionSeg'),
+    orderSeg: document.getElementById('orderSeg'),
+    careEntry: document.getElementById('careEntry'),
+    policyNote: document.getElementById('policyNote'),
+    rTotal: document.getElementById('rTotal'),
+    rCash: document.getElementById('rCash'),
+    rLocal: document.getElementById('rLocal'),
+    rVoucher: document.getElementById('rVoucher'),
+    sbCash: document.getElementById('sbCash'),
+    sbLocal: document.getElementById('sbLocal'),
+    sbVoucher: document.getElementById('sbVoucher'),
+    chartBars: document.getElementById('chartBars'),
+    summaryBody: document.getElementById('summaryBody')
+  };
+
+  function bindSeg(el, key) {
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      state[key] = b.dataset.v;
+      localStorage.setItem('cg_' + key, state[key]);
+      render();
+    });
+  }
+
+  function render() {
+    [ [els.birthSeg, 'birth'], [els.regionSeg, 'region'], [els.orderSeg, 'order'] ]
+      .forEach(([el, k]) => el.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.v === state[k])));
+    els.careEntry.value = String(state.careEntry);
+
+    const ord = Number(state.order);
+    const isPref = state.region === 'prefer';
+    const entry = state.careEntry; // 1~12: 입소 월, 13: 1년 내내 가정보육
+    const homeMonths = Math.max(0, Math.min(12, entry - 1));
+    const centerMonths = 12 - homeMonths;
+
+    const aimajiBase = ord === 1 ? 1000 : (ord === 2 ? 1200 : 1500);
+    const aimajiTotal = aimajiBase + (isPref ? 500 : 0);
+    const firstMeet = ord === 1 ? 200 : 300;
+
+    const base2027 = isPref ? 30 : 20;
+    const mPay2027 = m => base2027 + (m < entry ? 30 : 0);
+    const mPay2026 = m => (m < entry ? 100 : 50) + 10;
+
+    let cashSum = 0, localSum = 0, voucherSum = 0;
+    let monthlyArr = [];
+    let rows = [];
+    const careDesc = entry === 13 ? '12개월 모두 가정보육' : (entry === 1 ? '12개월 모두 어린이집' : `가정보육 ${homeMonths}개월 + 어린이집 ${centerMonths}개월`);
+
+    if (state.birth === '2026') {
+      voucherSum = firstMeet;
+      let parentSum = 0;
+      for (let m = 1; m <= 12; m++) {
+        const mp = mPay2026(m);
+        parentSum += (mp - 10);
+        monthlyArr.push({ m, val: mp + (m === 1 ? firstMeet : 0), lump: m === 1 });
+      }
+      cashSum = parentSum + 120;
+      rows = [
+        { name: '첫만남이용권', pill: ['voucher', '카드 바우처'], desc: '국민행복카드 포인트 일시 지급', val: firstMeet },
+        { name: '부모급여 (0세)', pill: ['cash', '100% 현금'], desc: careDesc, val: parentSum },
+        { name: '아동수당', pill: ['cash', '100% 현금'], desc: '월 10만 원 × 12개월', val: 120 }
+      ];
+      els.policyNote.innerHTML = '<strong>2026년생 기준:</strong> 첫만남이용권만 바우처, 부모급여(입소 월부터 월 50만)·아동수당은 100% 현금이에요.';
+    } else if (state.birth === '2027h2') {
+      const aCash = aimajiTotal * 0.5;
+      const aLocal = aimajiTotal * 0.5;
+      localSum = aLocal;
+      let mSum = 0;
+      const qPay = aimajiTotal / 4;
+      for (let m = 1; m <= 12; m++) {
+        const mp = mPay2027(m);
+        mSum += mp;
+        const isQ = (m === 1 || m === 4 || m === 7 || m === 10);
+        monthlyArr.push({ m, val: mp + (isQ ? qPay : 0), lump: isQ });
+      }
+      cashSum = aCash + mSum;
+      rows = [
+        { name: '아이맞이지원금', pill: ['cash', `현금 ${aCash}만`], pill2: ['local', `지역화폐 ${aLocal}만`], desc: '분기별 4회 분할 (현금 50% + 지역상품권 50%)', val: aimajiTotal },
+        { name: '아동기본수당', pill: ['cash', '100% 현금'], desc: `${isPref ? '우대 30' : '일반 20'}만 기본 · ${careDesc}`, val: mSum }
+      ];
+      els.policyNote.innerHTML = '<strong>2027년 7월 이후 출생:</strong> 어린이집 입소 달부터 가정보육 추가금(월 30만)이 빠져 차트에 반영돼요.';
+    } else {
+      voucherSum = firstMeet;
+      const diffLump = aimajiTotal - firstMeet;
+      const diffCash = Math.round(diffLump * 0.5);
+      const diffLocal = diffLump - diffCash;
+      localSum = diffLocal;
+      let mSum = 0;
+      for (let m = 1; m <= 12; m++) {
+        const mp = mPay2027(m);
+        mSum += mp;
+        let extra = 0;
+        if (m === 1) extra = firstMeet;
+        if (m === 7) extra = Math.round(diffLump / 2);
+        if (m === 10) extra = diffLump - Math.round(diffLump / 2);
+        monthlyArr.push({ m, val: mp + extra, lump: extra > 0 });
+      }
+      cashSum = diffCash + mSum;
+      rows = [
+        { name: '첫만남이용권 (상반기)', pill: ['voucher', '카드 바우처'], desc: '출생 직후 국민행복카드 바우처 우선 수령', val: firstMeet },
+        { name: '아이맞이 소급 차액', pill: ['cash', `현금 ${diffCash}만`], pill2: ['local', `지역화폐 ${diffLocal}만`], desc: `7월 이후 차액 ${diffLump}만 원(5:5) 정산`, val: diffLump },
+        { name: '아동기본수당 (정산 포함)', pill: ['cash', '100% 현금'], desc: `${isPref ? '우대 30' : '일반 20'}만 기본 · ${careDesc}`, val: mSum }
+      ];
+      els.policyNote.innerHTML = '<strong>2027년 1~6월 출생(소급):</strong> 상반기 바우처(첫만남)를 뺀 나머지 차액은 현금·지역화폐 5:5로 정산되고, 입소 달부터 가정보육 가산이 조정돼요.';
+    }
+
+    const total1Y = cashSum + localSum + voucherSum;
+    els.rTotal.textContent = `${total1Y.toLocaleString('ko-KR')}만 원`;
+    els.rCash.textContent = `${cashSum.toLocaleString('ko-KR')}만 원`;
+    els.rLocal.textContent = `${localSum.toLocaleString('ko-KR')}만 원`;
+    els.rVoucher.textContent = `${voucherSum.toLocaleString('ko-KR')}만 원`;
+
+    els.sbCash.style.width = total1Y ? (cashSum / total1Y * 100) + '%' : '0%';
+    els.sbLocal.style.width = total1Y ? (localSum / total1Y * 100) + '%' : '0%';
+    els.sbVoucher.style.width = total1Y ? (voucherSum / total1Y * 100) + '%' : '0%';
+
+    const maxV = Math.max(...monthlyArr.map(x => x.val), 100);
+    els.chartBars.innerHTML = monthlyArr.map(x => {
+      const pct = Math.max(8, Math.round((x.val / maxV) * 100));
+      return `
+        <div class="bar-col">
+          <span class="bar-amt">${Math.round(x.val)}</span>
+          <div class="bar-track"><div class="bar-fill ${x.lump ? 'lump' : ''}" style="height:${pct}%"></div></div>
+          <span class="bar-m">${x.m}m</span>
+        </div>
+      `;
+    }).join('');
+
+    els.summaryBody.innerHTML = rows.map(r => `
+      <tr>
+        <td>
+          <strong>${r.name}</strong><br>
+          <span class="pill ${r.pill[0]}">${r.pill[1]}</span>
+          ${r.pill2 ? `<span class="pill ${r.pill2[0]}">${r.pill2[1]}</span>` : ''}
+        </td>
+        <td style="color:var(--text-sub)">${r.desc}</td>
+        <td class="mono">${r.val.toLocaleString('ko-KR')}만 원</td>
+      </tr>
+    `).join('');
+  }
+
+  bindSeg(els.birthSeg, 'birth');
+  bindSeg(els.regionSeg, 'region');
+  bindSeg(els.orderSeg, 'order');
+  els.careEntry.addEventListener('change', e => {
+    state.careEntry = Number(e.target.value);
+    localStorage.setItem('cg_careEntry', String(state.careEntry));
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

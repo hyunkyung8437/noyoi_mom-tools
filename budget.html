@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>출산준비물 예산 플래너</title>
+<style>
+  :root {
+    --bg: #F6F5F0; --surface: #FFFFFF; --surface-sub: #EFECE4; --border: #E2DDD2;
+    --text: #1F2421; --text-sub: #5E6660;
+    --accent: #2D6A4F; --accent-soft: #E6F2EC;
+    --warm: #B07D4F; --warm-soft: #F7EFE6;
+    --danger: #C0392B;
+    --shadow: 0 4px 20px rgba(31, 36, 33, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151816; --surface: #1E2320; --surface-sub: #262C28; --border: #323A35;
+      --text: #F2F3EE; --text-sub: #A2ACA5;
+      --accent: #52B788; --accent-soft: rgba(82, 183, 136, 0.14);
+      --warm: #DDA15E; --warm-soft: rgba(221, 161, 94, 0.14);
+      --danger: #E57373;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; line-height: 1.5;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px calc(36px + env(safe-area-inset-bottom)); }
+  header { margin-bottom: 18px; }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); margin-bottom: 6px;
+  }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { margin: 4px 0 0; font-size: 14px; color: var(--text-sub); }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 840px) { .grid { grid-template-columns: 360px 1fr; align-items: start; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 13px; font-weight: 700; color: var(--text-sub);
+    margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.03em;
+  }
+
+  .summary {
+    background: linear-gradient(155deg, var(--accent) 0%, #1F4E3A 100%);
+    color: #FFF; border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .sum-label { font-size: 13px; opacity: 0.88; font-weight: 600; }
+  .sum-val { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 32px; font-weight: 800; margin: 4px 0 10px; }
+  .sum-bar { height: 8px; background: rgba(255,255,255,0.22); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+  .sum-fill { height: 100%; background: #FFF; border-radius: 999px; transition: width 0.2s; }
+  .sum-fill.over { background: #FFD166; }
+  .sum-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2); }
+  .sum-sub-l { font-size: 12px; opacity: 0.82; }
+  .sum-sub-v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+  .input-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .num-input, .txt-input, .sel-input {
+    border: 1.5px solid var(--border); background: var(--surface-sub); color: var(--text);
+    font-family: inherit; font-size: 14px; font-weight: 700; padding: 9px 11px; border-radius: 10px; outline: none;
+  }
+  .num-input { width: 100%; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; }
+  .txt-input { width: 100%; }
+  .num-input:focus, .txt-input:focus, .sel-input:focus { border-color: var(--accent); background: var(--surface); }
+  .unit { font-size: 14px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
+
+  .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .preset-btn {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 9px 6px; border-radius: 10px; cursor: pointer;
+  }
+  .btn-primary {
+    border: 0; background: var(--accent); color: #FFF; font-family: inherit;
+    font-size: 13px; font-weight: 700; padding: 9px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+  }
+  .btn-ghost {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text-sub);
+    font-family: inherit; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+  }
+
+  .cat-bar-row { margin-bottom: 10px; }
+  .cat-bar-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; font-weight: 600; }
+  .cat-track { height: 7px; background: var(--surface-sub); border-radius: 999px; overflow: hidden; }
+  .cat-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+  .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .cat-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: var(--surface-sub); color: var(--text);
+  }
+  .cat-chip button {
+    border: 0; background: transparent; color: var(--text-sub); cursor: pointer; font-weight: 800; padding: 0 2px;
+  }
+
+  .add-box {
+    background: var(--surface-sub); border-radius: 14px; padding: 12px; margin-bottom: 14px;
+    display: grid; grid-template-columns: 1fr; gap: 8px;
+  }
+  .add-row2 { display: grid; grid-template-columns: 1fr 90px 90px auto; gap: 6px; }
+  @media (max-width: 560px) { .add-row2 { grid-template-columns: 1fr 1fr; } }
+
+  .item-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .item-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+  .item-check { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .item-name { font-size: 14.5px; font-weight: 700; }
+  .item-name.done { text-decoration: line-through; color: var(--text-sub); }
+  .item-price { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14.5px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+
+  .item-controls { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--surface-sub); padding: 3px; border-radius: 9px; gap: 2px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--text-sub); font-family: inherit;
+    font-size: 11.5px; font-weight: 700; padding: 5px 8px; border-radius: 7px; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .seg button.active.used { color: var(--warm); }
+
+  .mini-sel {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text-sub);
+    font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 4px 6px; border-radius: 7px;
+  }
+  .price-edit {
+    width: 72px; border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 700;
+    padding: 4px 6px; border-radius: 7px; text-align: right;
+  }
+  .del-btn {
+    border: 0; background: transparent; color: var(--danger); font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 6px;
+  }
+
+  .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+  .f-btn {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text-sub);
+    font-family: inherit; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .f-btn.active { background: var(--accent); color: #FFF; border-color: var(--accent); }
+  footer { text-align: center; font-size: 12px; color: var(--text-sub); margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">Budget Allocation · 커스텀 플래너</span>
+    <h1>출산준비물 예산 플래너</h1>
+    <p class="subtitle">품목·카테고리를 자유롭게 추가하고, 신품·당근·물려받기 조합으로 예산을 설계해요.</p>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="summary">
+        <div class="sum-label" id="budgetStatus">목표 예산 300만 원 기준</div>
+        <div class="sum-val" id="totalSpend">0만 원</div>
+        <div class="sum-bar"><div class="sum-fill" id="budgetBar" style="width:0%"></div></div>
+        <div class="sum-grid">
+          <div>
+            <div class="sum-sub-l">목표 대비 잔액</div>
+            <div class="sum-sub-v" id="remainVal">-</div>
+          </div>
+          <div>
+            <div class="sum-sub-l">신품 대비 절약액</div>
+            <div class="sum-sub-v" id="savedVal">-</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="card">
+        <h2 class="section-title">목표 예산 & 시나리오</h2>
+        <div class="input-row">
+          <input type="number" id="targetBudget" class="num-input" min="0" max="5000" step="10" value="300">
+          <span class="unit">만 원</span>
+        </div>
+        <div class="preset-row">
+          <button class="preset-btn" data-preset="frugal">알뜰 당근형</button>
+          <button class="preset-btn" data-preset="balance">밸런스 표준</button>
+          <button class="preset-btn" data-preset="premium">신상 풀세트</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">카테고리 관리 & 지출 비중</h2>
+        <div class="cat-chips" id="catChips"></div>
+        <div class="input-row" style="margin-bottom:14px;">
+          <input type="text" id="newCatInput" class="txt-input" placeholder="새 카테고리 이름 (예: 조리원·기타)">
+          <button class="btn-primary" id="addCatBtn">추가</button>
+        </div>
+        <div id="catBars"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 class="section-title">품목 추가 & 구매 방식 관리</h2>
+
+      <div class="add-box">
+        <input type="text" id="newItemName" class="txt-input" placeholder="새 품목명 입력 (예: 아기띠, 바운서, 분유)">
+        <div class="add-row2">
+          <select id="newItemCat" class="sel-input"></select>
+          <input type="number" id="newItemNewP" class="num-input" placeholder="신품(만)" min="0">
+          <input type="number" id="newItemUsedP" class="num-input" placeholder="중고(만)" min="0">
+          <button class="btn-primary" id="addItemBtn">+ 추가</button>
+        </div>
+      </div>
+
+      <div class="filter-row" id="filterRow"></div>
+      <div id="itemList"></div>
+    </section>
+  </div>
+
+  <footer>노요이의 홈 아카이브 · 세일즈 플래너의 출산 예산 시뮬레이터</footer>
+</div>
+
+<script>
+(function() {
+  const DEFAULT_CATS = ['3대장', '수유·위생', '가구·침구', '의류·출산가방'];
+  const DEFAULT_ITEMS = [
+    { id: 'stroller', name: '디럭스/절충형 유모차', cat: '3대장', newP: 110, usedP: 45, mode: 'new', pay: '카드', done: false },
+    { id: 'carseat', name: '신생아 회전형 카시트', cat: '3대장', newP: 85, usedP: 40, mode: 'new', pay: '카드', done: false },
+    { id: 'crib', name: '아기 침대 (원목/이동식)', cat: '3대장', newP: 35, usedP: 12, mode: 'used', pay: '현금', done: false },
+    { id: 'changing', name: '기저귀 갈이대', cat: '가구·침구', newP: 18, usedP: 7, mode: 'used', pay: '현금', done: false },
+    { id: 'bottle_ster', name: '젖병소독기 + 분유포트', cat: '수유·위생', newP: 35, usedP: 15, mode: 'new', pay: '카드', done: false },
+    { id: 'bottles', name: '젖병·쪽쪽이·유축 소모품', cat: '수유·위생', newP: 18, usedP: 18, mode: 'new', pay: '카드', done: false },
+    { id: 'bath', name: '아기욕조·체온계·위생템', cat: '수유·위생', newP: 14, usedP: 8, mode: 'new', pay: '카드', done: false },
+    { id: 'bedding', name: '방수패드·이불·역류방지쿠션', cat: '가구·침구', newP: 20, usedP: 8, mode: 'new', pay: '카드', done: false },
+    { id: 'clothes', name: '배냇저고리·내복·겉싸개', cat: '의류·출산가방', newP: 22, usedP: 6, mode: 'pass', pay: '미정', done: false },
+    { id: 'bag', name: '출산가방 필수템(수유브라·패드 등)', cat: '의류·출산가방', newP: 15, usedP: 15, mode: 'new', pay: '카드', done: false }
+  ];
+
+  let targetBudget = Number(localStorage.getItem('bp_budget')) || 300;
+  let cats = (() => {
+    try { const s = localStorage.getItem('bp_cats'); return s ? JSON.parse(s) : [...DEFAULT_CATS]; } catch { return [...DEFAULT_CATS]; }
+  })();
+  let items = (() => {
+    try {
+      const s = localStorage.getItem('bp_custom_items');
+      if (s) return JSON.parse(s);
+    } catch {}
+    return DEFAULT_ITEMS.map(d => ({ ...d }));
+  })();
+  let currentCat = 'all';
+
+  const els = {
+    targetBudget: document.getElementById('targetBudget'),
+    budgetStatus: document.getElementById('budgetStatus'),
+    totalSpend: document.getElementById('totalSpend'),
+    budgetBar: document.getElementById('budgetBar'),
+    remainVal: document.getElementById('remainVal'),
+    savedVal: document.getElementById('savedVal'),
+    catChips: document.getElementById('catChips'),
+    newCatInput: document.getElementById('newCatInput'),
+    addCatBtn: document.getElementById('addCatBtn'),
+    catBars: document.getElementById('catBars'),
+    newItemName: document.getElementById('newItemName'),
+    newItemCat: document.getElementById('newItemCat'),
+    newItemNewP: document.getElementById('newItemNewP'),
+    newItemUsedP: document.getElementById('newItemUsedP'),
+    addItemBtn: document.getElementById('addItemBtn'),
+    filterRow: document.getElementById('filterRow'),
+    itemList: document.getElementById('itemList')
+  };
+
+  function saveItems() { localStorage.setItem('bp_custom_items', JSON.stringify(items)); }
+  function saveCats() { localStorage.setItem('bp_cats', JSON.stringify(cats)); }
+  function getItemCost(it) { return it.mode === 'new' ? it.newP : (it.mode === 'used' ? it.usedP : 0); }
+
+  function updateSummary() {
+    let total = 0, fullNew = 0;
+    const catMap = {};
+    items.forEach(it => {
+      const c = getItemCost(it);
+      total += c; fullNew += it.newP;
+      catMap[it.cat] = (catMap[it.cat] || 0) + c;
+    });
+    const remain = targetBudget - total;
+    const saved = Math.max(0, fullNew - total);
+    const pct = targetBudget > 0 ? Math.min(100, Math.round((total / targetBudget) * 100)) : 100;
+
+    els.budgetStatus.textContent = remain >= 0 ? `목표 예산 ${targetBudget}만 원 이내` : `목표 예산보다 ${Math.abs(remain)}만 원 초과`;
+    els.totalSpend.textContent = `${total.toLocaleString('ko-KR')}만 원`;
+    els.budgetBar.style.width = pct + '%';
+    els.budgetBar.classList.toggle('over', remain < 0);
+    els.remainVal.textContent = remain >= 0 ? `+${remain}만 원 여유` : `-${Math.abs(remain)}만 원 초과`;
+    els.savedVal.textContent = `${saved.toLocaleString('ko-KR')}만 원 절약`;
+
+    els.catBars.innerHTML = cats.map(cat => {
+      const val = catMap[cat] || 0;
+      const w = total > 0 ? Math.round((val / total) * 100) : 0;
+      return `
+        <div class="cat-bar-row">
+          <div class="cat-bar-head"><span>${cat}</span><span>${val}만 원 (${w}%)</span></div>
+          <div class="cat-track"><div class="cat-fill" style="width:${w}%"></div></div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function render() {
+    els.targetBudget.value = targetBudget;
+    updateSummary();
+
+    els.catChips.innerHTML = cats.map(c => `
+      <span class="cat-chip">${c}${cats.length > 1 ? `<button data-del-cat="${c}" title="삭제">×</button>` : ''}</span>
+    `).join('');
+
+    els.newItemCat.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    els.filterRow.innerHTML = `<button class="f-btn ${currentCat === 'all' ? 'active' : ''}" data-cat="all">전체</button>` +
+      cats.map(c => `<button class="f-btn ${currentCat === c ? 'active' : ''}" data-cat="${c}">${c}</button>`).join('');
+
+    const visible = currentCat === 'all' ? items : items.filter(i => i.cat === currentCat);
+    els.itemList.innerHTML = visible.map(it => {
+      const cost = getItemCost(it);
+      const activePrice = it.mode === 'used' ? it.usedP : it.newP;
+      const catOpts = cats.map(c => `<option value="${c}" ${it.cat === c ? 'selected' : ''}>${c}</option>`).join('');
+      const payOpts = ['미정', '카드', '현금', '지역화폐·바우처'].map(p => `<option value="${p}" ${(it.pay || '미정') === p ? 'selected' : ''}>${p}</option>`).join('');
+      return `
+        <div class="item-row" data-id="${it.id}">
+          <div class="item-top">
+            <div class="item-left">
+              <input type="checkbox" class="item-check" ${it.done ? 'checked' : ''}>
+              <span class="item-name ${it.done ? 'done' : ''}">${it.name}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="item-price">${cost}만 원</span>
+              <button class="del-btn" title="품목 삭제">삭제</button>
+            </div>
+          </div>
+          <div class="item-controls">
+            <div class="seg">
+              <button data-m="new" class="${it.mode === 'new' ? 'active' : ''}">신품</button>
+              <button data-m="used" class="${it.mode === 'used' ? 'active used' : ''}">당근·중고</button>
+              <button data-m="pass" class="${it.mode === 'pass' ? 'active' : ''}">패스</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <select class="mini-sel cat-sel" aria-label="카테고리">${catOpts}</select>
+              <select class="mini-sel pay-sel" aria-label="결제수단">${payOpts}</select>
+              ${it.mode !== 'pass' ? `<input type="number" class="price-edit" min="0" max="5000" value="${activePrice}"><span style="font-size:12px;color:var(--text-sub)">만</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  els.targetBudget.addEventListener('input', e => {
+    targetBudget = Math.max(0, Number(e.target.value) || 0);
+    localStorage.setItem('bp_budget', String(targetBudget));
+    updateSummary();
+  });
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.preset;
+      items.forEach(it => {
+        if (p === 'frugal') it.mode = (it.id === 'carseat' || it.id === 'bottles' || it.id === 'bag') ? 'new' : (it.id === 'clothes' ? 'pass' : 'used');
+        if (p === 'balance') it.mode = (it.id === 'crib' || it.id === 'changing') ? 'used' : (it.id === 'clothes' ? 'pass' : 'new');
+        if (p === 'premium') it.mode = 'new';
+      });
+      saveItems(); render();
+    });
+  });
+
+  els.addCatBtn.addEventListener('click', () => {
+    const val = els.newCatInput.value.trim();
+    if (!val || cats.includes(val)) return;
+    cats.push(val);
+    els.newCatInput.value = '';
+    saveCats(); render();
+  });
+
+  els.catChips.addEventListener('click', e => {
+    const del = e.target.dataset.delCat;
+    if (!del || cats.length <= 1) return;
+    cats = cats.filter(c => c !== del);
+    const fallback = cats[0];
+    items.forEach(it => { if (it.cat === del) it.cat = fallback; });
+    if (currentCat === del) currentCat = 'all';
+    saveCats(); saveItems(); render();
+  });
+
+  els.addItemBtn.addEventListener('click', () => {
+    const name = els.newItemName.value.trim();
+    if (!name) return;
+    const cat = els.newItemCat.value || cats[0];
+    const newP = Math.max(0, Number(els.newItemNewP.value) || 0);
+    const usedP = Math.max(0, Number(els.newItemUsedP.value) || 0);
+    items.unshift({
+      id: 'c_' + Date.now(),
+      name, cat, newP, usedP, mode: 'new', pay: '카드', done: false
+    });
+    els.newItemName.value = '';
+    els.newItemNewP.value = '';
+    els.newItemUsedP.value = '';
+    saveItems(); render();
+  });
+
+  els.filterRow.addEventListener('click', e => {
+    const btn = e.target.closest('.f-btn');
+    if (!btn) return;
+    currentCat = btn.dataset.cat;
+    render();
+  });
+
+  els.itemList.addEventListener('click', e => {
+    const row = e.target.closest('.item-row');
+    if (!row) return;
+    const id = row.dataset.id;
+    const it = items.find(x => x.id === id);
+    if (!it) return;
+    if (e.target.matches('.item-check')) {
+      it.done = e.target.checked; saveItems(); render();
+    } else if (e.target.matches('.seg button')) {
+      it.mode = e.target.dataset.m; saveItems(); render();
+    } else if (e.target.matches('.del-btn')) {
+      items = items.filter(x => x.id !== id); saveItems(); render();
+    }
+  });
+
+  els.itemList.addEventListener('change', e => {
+    const row = e.target.closest('.item-row');
+    if (!row) return;
+    const it = items.find(x => x.id === row.dataset.id);
+    if (!it) return;
+    if (e.target.matches('.cat-sel')) {
+      it.cat = e.target.value; saveItems(); render();
+    } else if (e.target.matches('.pay-sel')) {
+      it.pay = e.target.value; saveItems();
+    }
+  });
+
+  els.itemList.addEventListener('input', e => {
+    if (!e.target.matches('.price-edit')) return;
+    const row = e.target.closest('.item-row');
+    const it = items.find(x => x.id === row.dataset.id);
+    if (!it) return;
+    const val = Math.max(0, Number(e.target.value) || 0);
+    if (it.mode === 'used') it.usedP = val; else it.newP = val;
+    saveItems();
+    row.querySelector('.item-price').textContent = getItemCost(it) + '만 원';
+    updateSummary();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>출산 D-Day 마일스톤 로드맵</title>
+<style>
+  :root {
+    --bg: #F6F5F0;
+    --surface: #FFFFFF;
+    --surface-sub: #EFECE4;
+    --border: #E2DDD2;
+    --text: #1F2421;
+    --text-sub: #5E6660;
+    --accent: #2D6A4F;
+    --accent-soft: #E6F2EC;
+    --warm: #B07D4F;
+    --warm-soft: #F7EFE6;
+    --shadow: 0 4px 20px rgba(31, 36, 33, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151816;
+      --surface: #1E2320;
+      --surface-sub: #262C28;
+      --border: #323A35;
+      --text: #F2F3EE;
+      --text-sub: #A2ACA5;
+      --accent: #52B788;
+      --accent-soft: rgba(82, 183, 136, 0.14);
+      --warm: #DDA15E;
+      --warm-soft: rgba(221, 161, 94, 0.14);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px calc(36px + env(safe-area-inset-bottom)); }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); margin-bottom: 6px;
+  }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { margin: 4px 0 16px; font-size: 14px; color: var(--text-sub); }
+
+  .hero {
+    background: linear-gradient(155deg, var(--accent) 0%, #1F4E3A 100%);
+    color: #FFF; border-radius: 18px; padding: 20px; margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    display: grid; grid-template-columns: 1fr; gap: 14px;
+  }
+  @media (min-width: 720px) { .hero { grid-template-columns: 1fr auto; align-items: center; } }
+  .dday-big {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 36px; font-weight: 800; line-height: 1.1;
+  }
+  .week-info { font-size: 14px; opacity: 0.9; margin-top: 4px; }
+  .date-box {
+    background: rgba(255,255,255,0.14); padding: 10px 14px; border-radius: 12px;
+  }
+  .date-box label { display: block; font-size: 11.5px; opacity: 0.85; margin-bottom: 4px; }
+  .date-box input {
+    border: 0; background: #FFF; color: #1F2421; font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 15px; font-weight: 700; padding: 6px 10px; border-radius: 8px;
+  }
+
+  .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+  .f-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-sub);
+    font-family: inherit; font-size: 12.5px; font-weight: 700;
+    padding: 7px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .f-btn.active { background: var(--accent); color: #FFF; border-color: var(--accent); }
+
+  .timeline { display: flex; flex-direction: column; gap: 12px; }
+  .ms-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 15px 16px; box-shadow: var(--shadow);
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .ms-card.now { border-color: var(--warm); background: var(--warm-soft); }
+  .ms-card.done { opacity: 0.62; }
+  .ms-check { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .ms-body { flex: 1; min-width: 0; }
+  .ms-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ms-title { font-size: 15px; font-weight: 800; }
+  .ms-card.done .ms-title { text-decoration: line-through; }
+  .ms-tag {
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: var(--surface-sub); color: var(--text-sub);
+  }
+  .ms-tag.urgent { background: var(--warm); color: #FFF; }
+  .ms-meta {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px; color: var(--accent); font-weight: 700; margin: 4px 0;
+  }
+  .ms-desc { font-size: 13px; color: var(--text-sub); margin: 0; }
+
+  footer { text-align: center; font-size: 12px; color: var(--text-sub); margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">Milestone & Lead-time 관리</span>
+  <h1>출산 D-Day 마일스톤 로드맵</h1>
+  <p class="subtitle">출산예정일만 넣으면 쇼핑 리드타임부터 지원금·행정 마감일까지 자동 역산돼요.</p>
+
+  <div class="hero">
+    <div>
+      <div class="dday-big" id="ddayLabel">D-49</div>
+      <div class="week-info" id="weekInfo">현재 임신 33주 0일 · 완료 0 / 10</div>
+    </div>
+    <div class="date-box">
+      <label for="dueDate">출산예정일 선택</label>
+      <input type="date" id="dueDate">
+    </div>
+  </div>
+
+  <div class="filter-row" id="filterRow">
+    <button class="f-btn active" data-cat="all">전체</button>
+    <button class="f-btn" data-cat="쇼핑·준비">쇼핑·준비</button>
+    <button class="f-btn" data-cat="지원금·행정">지원금·행정</button>
+    <button class="f-btn" data-cat="병원·건강">병원·건강</button>
+  </div>
+
+  <div class="timeline" id="timeline"></div>
+
+  <footer>노요이의 홈 아카이브 · 세일즈 플래너의 출산 프로젝트 로드맵</footer>
+</div>
+
+<script>
+(function() {
+  const MILESTONES = [
+    { id: 'm1', offsetDays: -84, week: '28주', cat: '병원·건강', title: '임당 재검 및 백일해 예방접종', desc: '엄마·아빠·조부모까지 출산 2주 전 전까지 접종 완료 권장' },
+    { id: 'm2', offsetDays: -60, week: '31주', cat: '쇼핑·준비', title: '3대장(유모차·카시트·침대) 주문 마감', desc: '인기 모델·해외직구 리드타임 2~4주 고려해 늦어도 32주 전 주문' },
+    { id: 'm3', offsetDays: -42, week: '34주', cat: '지원금·행정', title: '산모신생아 건강관리(산후도우미) 신청', desc: '분만예정일 40일 전부터 보건소/복지로 신청 가능 (조기 마감 주의)' },
+    { id: 'm4', offsetDays: -35, week: '35주', cat: '쇼핑·준비', title: '아기 빨래 1차 & 출산가방 패킹 완료', desc: '배냇저고리·수건 삶기 및 조산 대비 현관 앞 가방 대기' },
+    { id: 'm5', offsetDays: -21, week: '37주', cat: '지원금·행정', title: '직장 출산휴가·육아휴직 서류 제출', desc: '회사 인사팀 확인서 및 고용24 신청 일정 확정' },
+    { id: 'm6', offsetDays: -14, week: '38주', cat: '병원·건강', title: '막달 검사(심전도·혈액·내진) & 분만법 확정', desc: '진통 시 병원 연락처·응급 이동 동선 최종 점검' },
+    { id: 'm7', offsetDays: 0, week: '출산일', cat: '병원·건강', title: '아기 탄생 (D-Day)', desc: '출생증명서 원본 2~3부 발급(출생신고·보험·회사 제출용)' },
+    { id: 'm8', offsetDays: 14, week: 'D+14', cat: '지원금·행정', title: '출생신고 + 행복출산 원스톱 신청', desc: '아동수당·부모급여·첫만남이용권·전기세 감면 한 번에 신청' },
+    { id: 'm9', offsetDays: 30, week: 'D+30', cat: '지원금·행정', title: '육아휴직 급여 1회차 신청 & 태아보험 등재', desc: '고용24에서 육아휴직 시작 후 1개월 단위로 급여 신청' },
+    { id: 'm10', offsetDays: 60, week: 'D+60', cat: '병원·건강', title: '생후 2개월 필수 예방접종(로타·폐렴구균)', desc: '소아과 예약 및 접종 후 열 체크' }
+  ];
+
+  let dueStr = localStorage.getItem('rm_dueDate') || '2027-01-25';
+  let doneMap = {};
+  MILESTONES.forEach(m => {
+    doneMap[m.id] = localStorage.getItem('rm_done_' + m.id) === 'true';
+  });
+  let currentCat = 'all';
+
+  const els = {
+    dueDate: document.getElementById('dueDate'),
+    ddayLabel: document.getElementById('ddayLabel'),
+    weekInfo: document.getElementById('weekInfo'),
+    timeline: document.getElementById('timeline'),
+    filterRow: document.getElementById('filterRow')
+  };
+
+  function fmtDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function render() {
+    els.dueDate.value = dueStr;
+    const due = new Date(dueStr + 'T00:00:00');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const diffDays = Math.round((due - today) / 86400000);
+    const pregDays = 280 - diffDays;
+    const w = Math.floor(pregDays / 7);
+    const d = pregDays % 7;
+
+    els.ddayLabel.textContent = diffDays > 0 ? `D-${diffDays}` : (diffDays === 0 ? 'D-Day!' : `D+${Math.abs(diffDays)}`);
+    const doneCount = MILESTONES.filter(m => doneMap[m.id]).length;
+    const weekText = pregDays >= 0 && pregDays <= 300 ? `임신 ${w}주 ${d}일` : '출산 후 모드';
+    els.weekInfo.textContent = `${weekText} · 완료 ${doneCount} / ${MILESTONES.length}`;
+
+    const list = currentCat === 'all' ? MILESTONES : MILESTONES.filter(m => m.cat === currentCat);
+    els.timeline.innerHTML = list.map(m => {
+      const target = new Date(due.getTime() + m.offsetDays * 86400000);
+      const daysLeft = Math.round((target - today) / 86400000);
+      const isNow = !doneMap[m.id] && daysLeft <= 14 && daysLeft >= -14;
+      const leftText = daysLeft > 0 ? `${daysLeft}일 남음` : (daysLeft === 0 ? '오늘 권장' : `${Math.abs(daysLeft)}일 지남`);
+      return `
+        <div class="ms-card ${isNow ? 'now' : ''} ${doneMap[m.id] ? 'done' : ''}" data-id="${m.id}">
+          <input type="checkbox" class="ms-check" ${doneMap[m.id] ? 'checked' : ''}>
+          <div class="ms-body">
+            <div class="ms-top">
+              <span class="ms-title">[${m.week}] ${m.title}</span>
+              <span class="ms-tag ${isNow ? 'urgent' : ''}">${isNow ? '지금 챙길 시기' : m.cat}</span>
+            </div>
+            <div class="ms-meta">권장일 ${fmtDate(target)} · ${leftText}</div>
+            <p class="ms-desc">${m.desc}</p>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  els.dueDate.addEventListener('change', e => {
+    if (!e.target.value) return;
+    dueStr = e.target.value;
+    localStorage.setItem('rm_dueDate', dueStr);
+    render();
+  });
+
+  els.filterRow.addEventListener('click', e => {
+    const btn = e.target.closest('.f-btn');
+    if (!btn) return;
+    currentCat = btn.dataset.cat;
+    els.filterRow.querySelectorAll('.f-btn').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  });
+
+  els.timeline.addEventListener('change', e => {
+    if (!e.target.matches('.ms-check')) return;
+    const card = e.target.closest('.ms-card');
+    const id = card.dataset.id;
+    doneMap[id] = e.target.checked;
+    localStorage.setItem('rm_done_' + id, String(doneMap[id]));
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
